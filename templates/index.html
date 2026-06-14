@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Olivetti Face Recognizer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            background: #f0f4f8;
+            color: #333;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 { color: #2E75B6; }
+        .upload-area {
+            border: 3px dashed #2E75B6;
+            border-radius: 10px;
+            padding: 40px;
+            margin: 20px 0;
+            cursor: pointer;
+            background: #f8fbff;
+        }
+        .btn {
+            background: #2E75B6;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        .btn:hover { background: #1F5C8B; }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            display: none;
+        }
+        .result h2 { color: #1B5E20; }
+        #preview {
+            max-width: 200px;
+            max-height: 200px;
+            margin: 10px auto;
+            border-radius: 8px;
+            display: none;
+        }
+        .error {
+            background: #ffebee;
+            color: #b71c1c;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎭 Olivetti Face Recognizer</h1>
+        <p>Upload a face image to identify which person it belongs to</p>
+
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <p>📁 Click to upload a face image</p>
+            <p style="color:#888; font-size:14px">Supports: JPG, PNG, GIF</p>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" style="display:none">
+        <img id="preview" alt="Preview">
+        <br>
+        <button class="btn" onclick="predict()">🔍 Identify Person</button>
+
+        <div class="result" id="result">
+            <h2>✅ Prediction Result</h2>
+            <p id="personName" style="font-size:24px; font-weight:bold;"></p>
+            <p id="confidence" style="color:#555;"></p>
+        </div>
+
+        <div class="error" id="error"></div>
+    </div>
+
+    <script>
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('preview');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        async function predict() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showError('Please select an image first!');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    document.getElementById('result').style.display = 'block';
+                    document.getElementById('error').style.display = 'none';
+                    document.getElementById('personName').textContent = data.person;
+                    document.getElementById('confidence').textContent =
+                        `Confidence: ${data.confidence}`;
+                }
+            } catch (err) {
+                showError('Failed to connect to server');
+            }
+        }
+
+        function showError(msg) {
+            const err = document.getElementById('error');
+            err.textContent = msg;
+            err.style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
